@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>ОКОПИ 1916</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+  :root {
+    --paper: #d8cdb0;
+    --paper-dim: #9c9077;
+    --ink: #16130f;
+    --panel: rgba(22, 19, 15, 0.88);
+    --khaki: #9aa05e;
+    --grau: #8f9aa1;
+    --alert: #c0392b;
+    --line: #4a4133;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #14110d; }
+  body {
+    font-family: "Courier New", ui-monospace, monospace;
+    color: var(--paper);
+    -webkit-user-select: none; user-select: none;
+  }
+  #game {
+    display: block; width: 100vw; height: 100vh;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    cursor: crosshair;
+  }
+  .overlay {
+    position: fixed; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 14px; z-index: 10;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 0 0 4px rgba(0,0,0,.35), inset 0 0 60px rgba(0,0,0,.5);
+    padding: 28px 34px; text-align: center; max-width: 560px;
+  }
+  h1 {
+    font-size: 44px; letter-spacing: 10px; font-weight: 700;
+    color: var(--paper); text-shadow: 3px 3px 0 #000;
+    margin-bottom: 2px;
+  }
+  .sub {
+    font-size: 12px; letter-spacing: 5px; color: var(--paper-dim);
+    text-transform: uppercase; margin-bottom: 20px;
+  }
+  .rule { height: 1px; background: var(--line); margin: 14px 0; }
+  input[type=text] {
+    background: #0d0b08; border: 1px solid var(--line); color: var(--paper);
+    font-family: inherit; font-size: 16px; letter-spacing: 2px;
+    padding: 10px 12px; width: 240px; text-align: center; outline: none;
+  }
+  input[type=text]:focus { border-color: var(--paper-dim); }
+  button {
+    font-family: inherit; font-size: 15px; letter-spacing: 4px;
+    background: var(--paper); color: var(--ink); border: none;
+    padding: 12px 34px; cursor: pointer; font-weight: 700;
+    box-shadow: 3px 3px 0 #000;
+  }
+  button:hover { background: #fff; }
+  button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+  .controls {
+    font-size: 12px; line-height: 1.9; color: var(--paper-dim);
+    letter-spacing: 1px; text-align: left; display: inline-block;
+  }
+  .controls b { color: var(--paper); }
+  .hint { font-size: 11px; color: #6e6450; letter-spacing: 1px; margin-top: 10px; }
+  #status { font-size: 12px; color: var(--alert); letter-spacing: 2px; min-height: 16px; }
+
+  #death h1 { font-size: 30px; letter-spacing: 6px; color: var(--alert); }
+  #deathTimer { font-size: 26px; letter-spacing: 4px; }
+  #deathBy { font-size: 13px; color: var(--paper-dim); letter-spacing: 2px; }
+
+  #killfeed {
+    position: fixed; top: 64px; right: 14px; z-index: 5;
+    display: flex; flex-direction: column; gap: 4px; align-items: flex-end;
+    pointer-events: none;
+  }
+  .kf {
+    background: rgba(13, 11, 8, 0.78); border: 1px solid #2c2619;
+    font-size: 11.5px; letter-spacing: 1px; padding: 4px 9px;
+    animation: kfFade 6s forwards;
+  }
+  .kf .t0 { color: var(--khaki); }
+  .kf .t1 { color: var(--grau); }
+  .kf .arty { color: #c8a050; }
+  @keyframes kfFade { 0%,75% { opacity: 1; } 100% { opacity: 0; } }
+
+  #board {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 8; background: var(--panel); border: 1px solid var(--line);
+    padding: 16px 22px; display: none; min-width: 520px;
+    box-shadow: 0 0 0 4px rgba(0,0,0,.35);
+  }
+  #board h2 { font-size: 14px; letter-spacing: 5px; margin-bottom: 10px; text-align: center; }
+  #board table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  #board td, #board th { padding: 2px 10px; text-align: left; letter-spacing: 1px; }
+  #board th { color: var(--paper-dim); border-bottom: 1px solid var(--line); }
+  #board .me { color: #fff; font-weight: 700; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="join" class="overlay">
+  <div class="panel">
+    <h1>ОКОПИ 1916</h1>
+    <div class="sub">Західний фронт &middot; нічийна земля</div>
+    <div id="status"></div>
+    <input id="name" type="text" maxlength="16" placeholder="Ім'я бійця" autocomplete="off">
+    <div style="height:12px"></div>
+    <button id="play">В БІЙ</button>
+    <div class="rule"></div>
+    <div class="controls">
+      <b>A / D</b> — рух &nbsp;&nbsp; <b>W / Пробіл</b> — стрибок &nbsp;&nbsp; <b>S</b> — пригнутись<br>
+      <b>Миша</b> — приціл &nbsp;&nbsp; <b>ЛКМ</b> — постріл &nbsp;&nbsp; <b>G / ПКМ</b> — граната<br>
+      <b>R</b> — перезарядити &nbsp;&nbsp; <b>Tab</b> — список бійців &nbsp;&nbsp; <b>M</b> — звук
+    </div>
+    <div class="hint">Стрибок виносить з окопу. Артилерія перекопує поле — слухайте свист.</div>
+  </div>
+</div>
+
+<div id="death" class="overlay hidden">
+  <div class="panel">
+    <h1>ВБИТО</h1>
+    <div id="deathBy"></div>
+    <div class="rule"></div>
+    <div>Підкріплення через</div>
+    <div id="deathTimer">4</div>
+  </div>
+</div>
+
+<div id="win" class="overlay hidden">
+  <div class="panel">
+    <h1 id="winTitle">ПЕРЕМОГА</h1>
+    <div id="winSub" class="sub"></div>
+  </div>
+</div>
+
+<div id="killfeed"></div>
+
+<div id="board">
+  <h2>СПИСОК БІЙЦІВ</h2>
+  <table>
+    <thead><tr><th>Боєць</th><th>Сторона</th><th>Вбивства</th><th>Смерті</th></tr></thead>
+    <tbody id="boardBody"></tbody>
+  </table>
+</div>
+
+<script src="/shared.js"></script>
+<script src="/client.js"></script>
+</body>
+</html>

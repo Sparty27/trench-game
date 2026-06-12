@@ -1,0 +1,13 @@
+{
+  "name": "okopy-1916",
+  "version": "0.1.0",
+  "description": "Окопи 1916 — 2D піксельний мережевий шутер (Перша світова, окопна війна). Авторитетний сервер на Node.js, клієнт на Canvas.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}
